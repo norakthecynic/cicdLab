@@ -1,0 +1,42 @@
+name: Orders Pipeline CI
+ 
+on:
+  pull_request:
+    branches: [main]
+ 
+  push:
+    branches: [main]
+ 
+permissions:
+  contents: read
+ 
+jobs:
+  test:
+    runs-on: ubuntu-latest
+ 
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+ 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+ 
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+ 
+      - name: Code quality checks
+        run: python -m ruff check src tests
+ 
+      - name: Run automated tests
+        run: python -m pytest -v
+ 
+      - name: Execute data pipeline
+        run: python -m src.orders
+ 
+      - name: Upload pipeline output
+        uses: actions/upload-artifact@v4
+        with:
+          name: orders-output
+          path: output/

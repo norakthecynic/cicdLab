@@ -1,0 +1,5 @@
+{
+    "environment": "dev",
+    "source": "data/orders.csv",
+    "target": "output/dev/orders"
+}

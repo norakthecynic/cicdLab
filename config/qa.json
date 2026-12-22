@@ -1,0 +1,5 @@
+{
+    "environment": "qa",
+    "source": "data/orders.csv",
+    "target": "output/qa/orders"
+}
