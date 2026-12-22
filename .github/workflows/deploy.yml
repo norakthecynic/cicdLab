@@ -1,0 +1,52 @@
+name: Deploy Orders Pipeline
+ 
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+ 
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+ 
+    environment: ${{ inputs.target }}
+ 
+    env:
+      TARGET_ENV: ${{ inputs.target }}
+ 
+    steps:
+      - name: Download release
+        uses: actions/download-artifact@v4
+        with:
+          name: orders-release
+          path: release/
+ 
+      - name: Extract release
+        run: |
+          cd release
+          tar -xzf orders-release.tar.gz
+ 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+ 
+      - name: Install dependencies
+        working-directory: release
+        run: pip install -r requirements.txt
+ 
+      - name: Execute pipeline
+        working-directory: release
+        run: python -m src.orders --env "$TARGET_ENV"
+ 
+      - name: Smoke test
+        working-directory: release
+        run: python -m src.smoke --env "$TARGET_ENV"
+ 
+      - name: Upload output
+        uses: actions/upload-artifact@v4
+        with:
+          name: output-${{ inputs.target }}
+          path: release/output/

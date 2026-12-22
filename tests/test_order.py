@@ -34,7 +34,7 @@ def test_negative_quantity():
  
  
 def test_total_revenue():
-    df = pd.read_csv("C:/Users/Karon Bowser/Desktop/Python/1222/data/orders.csv")
+    df = pd.read_csv("data/orders.csv")
  
     result = transform_orders(df)
  
