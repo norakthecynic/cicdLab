@@ -1,0 +1,6 @@
+order_id,customer_id,quantity,unit_price,status
+101,C001,2,100,Completed
+102,C002,1,500,Cancelled
+103,C003,3,50,Completed
+104,C004,5,20,Pending
+105,C005,2,250,Completed

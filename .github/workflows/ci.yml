@@ -1,4 +1,4 @@
-name: Orders Pipeline CI
+name: Orders CI CD
  
 on:
   pull_request:
@@ -11,11 +11,13 @@ permissions:
   contents: read
  
 jobs:
-  test:
+ 
+  ci:
+    name: Continuous Integration
     runs-on: ubuntu-latest
  
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
  
       - name: Setup Python
@@ -26,17 +28,61 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
  
-      - name: Code quality checks
+      - name: Lint checks
         run: python -m ruff check src tests
  
-      - name: Run automated tests
+      - name: Unit tests
         run: python -m pytest -v
  
-      - name: Execute data pipeline
-        run: python -m src.orders
+      - name: Validate pipeline
+        run: |
+          python -m src.orders --env dev
+          python -m src.smoke --env dev
  
-      - name: Upload pipeline output
+  build:
+    name: Build Release
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+ 
+    runs-on: ubuntu-latest
+ 
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+ 
+      - name: Package release
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz \
+            -o dist/orders-release.tar.gz \
+            "$GITHUB_SHA" \
+            src config data requirements.txt
+ 
+          echo "$GITHUB_SHA" > dist/version.txt
+ 
+      - name: Upload release
         uses: actions/upload-artifact@v4
         with:
-          name: orders-output
-          path: output/
+          name: orders-release
+          path: dist/
+ 
+  deploy-dev:
+    name: Deploy DEV
+    needs: build
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: dev
+ 
+  deploy-qa:
+    name: Deploy QA
+    needs: deploy-dev
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: qa
+ 
+  deploy-prod:
+    name: Deploy PROD
+    needs: deploy-qa
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: prod
